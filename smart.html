@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Timetable Reminder</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f8f9fa;
+      color: #333;
+      text-align: center;
+      padding: 20px;
+    }
+    h1 {
+      color: #4a90e2;
+    }
+    .container {
+      max-width: 500px;
+      margin: 20px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .event-list {
+      margin-top: 15px;
+      text-align: left;
+    }
+    .event {
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+    }
+    .event:last-child {
+      border-bottom: none;
+    }
+    input, button {
+      padding: 8px;
+      margin: 5px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+    button {
+      background: #4a90e2;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #357ab8;
+    }
+  </style>
+</head>
+<body>
+  <h1>Smart Timetable Reminder</h1>
+  <div class="container">
+    <p><button onclick="requestNotificationPermission()">Enable Notifications</button></p>
+    <div>
+      <input type="text" id="subject" placeholder="Subject">
+      <input type="time" id="time">
+      <input type="number" id="remindBefore" placeholder="Minutes before" min="1">
+      <button onclick="addEvent()">Add Event</button>
+    </div>
+    <div class="event-list" id="eventList"></div>
+  </div>
+
+  <script>
+    let events = [];
+
+    // Request permission for notifications
+    function requestNotificationPermission() {
+      if ("Notification" in window) {
+        Notification.requestPermission().then(permission => {
+          if (permission === "granted") {
+            alert("Notifications enabled!");
+          } else {
+            alert("Notifications denied or blocked.");
+          }
+        });
+      } else {
+        alert("Notifications are not supported in this browser.");
+      }
+    }
+
+    // Add event to timetable
+    function addEvent() {
+      const subject = document.getElementById('subject').value.trim();
+      const time = document.getElementById('time').value;
+      const remindBefore = parseInt(document.getElementById('remindBefore').value);
+
+      if (!subject || !time || isNaN(remindBefore)) {
+        alert("Please enter all fields.");
+        return;
+      }
+
+      events.push({ subject, time, remindBefore });
+      displayEvents();
+      document.getElementById('subject').value = '';
+      document.getElementById('time').value = '';
+      document.getElementById('remindBefore').value = '';
+    }
+
+    // Display event list
+    function displayEvents() {
+      const list = document.getElementById('eventList');
+      list.innerHTML = '';
+      events.forEach((event, index) => {
+        const div = document.createElement('div');
+        div.className = 'event';
+        div.innerHTML = `<b>${event.subject}</b> at ${event.time} (Remind ${event.remindBefore} min before)`;
+        list.appendChild(div);
+      });
+    }
+
+    // Check reminders every second
+    setInterval(() => {
+      const now = new Date();
+      events.forEach(event => {
+        const [hour, minute] = event.time.split(':').map(Number);
+        const eventTime = new Date();
+        eventTime.setHours(hour, minute, 0, 0);
+
+        const remindTime = new Date(eventTime.getTime() - event.remindBefore * 60000);
+
+        if (Math.abs(now - remindTime) < 1000) {
+          showNotification(`Reminder: ${event.subject}`, `Starts at ${event.time}`);
+        }
+      });
+    }, 1000);
+
+    // Show browser notification
+    function showNotification(title, message) {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { body: message, icon: "https://cdn-icons-png.flaticon.com/512/1827/1827370.png" });
+      } else {
+        alert(`${title}\n${message}`);
+      }
+    }
+  </script>
+</body>
+</html>
